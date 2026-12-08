@@ -1,0 +1,11 @@
+{
+  "validation": {
+    "seconds": 92.2
+  },
+  "robustness": {
+    "seconds": 98.0
+  },
+  "peak_rss_mb_largest_child": 199.3,
+  "cpu": "Intel(R) Core(TM) i7-4790 CPU @ 3.60GHz",
+  "threads": 4
+}

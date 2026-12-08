@@ -1,0 +1,7 @@
+data_root: /home/moraesjorge/Downloads/PathoShift-CRC-images  # sobrescreva com --data-root ou PATHOSHIFT_DATA_ROOT
+seed: 20261206
+threads: 4
+classes: [ADI, BACK, DEB, LYM, MUC, MUS, NORM, STR, TUM]
+selection:
+  criterion: f1_macro_validation_clean   # spec D5, declarado em 06/12 antes de qualquer treino
+  proposal_a_priori: e3_reinhard_augment

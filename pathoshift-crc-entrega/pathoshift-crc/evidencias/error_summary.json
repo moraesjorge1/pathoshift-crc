@@ -1,0 +1,172 @@
+{
+ "e0_baseline|validation": [
+  [
+   "MUS",
+   "STR",
+   13
+  ],
+  [
+   "NORM",
+   "TUM",
+   10
+  ],
+  [
+   "MUC",
+   "STR",
+   7
+  ],
+  [
+   "NORM",
+   "MUC",
+   7
+  ],
+  [
+   "STR",
+   "NORM",
+   7
+  ]
+ ],
+ "e0_baseline|robustness": [
+  [
+   "STR",
+   "MUS",
+   72
+  ],
+  [
+   "BACK",
+   "NORM",
+   63
+  ],
+  [
+   "ADI",
+   "BACK",
+   62
+  ],
+  [
+   "ADI",
+   "NORM",
+   62
+  ],
+  [
+   "MUC",
+   "NORM",
+   62
+  ]
+ ],
+ "e3_reinhard_augment|validation": [
+  [
+   "MUS",
+   "STR",
+   24
+  ],
+  [
+   "MUC",
+   "NORM",
+   17
+  ],
+  [
+   "MUC",
+   "STR",
+   14
+  ],
+  [
+   "NORM",
+   "TUM",
+   14
+  ],
+  [
+   "STR",
+   "MUS",
+   13
+  ]
+ ],
+ "e3_reinhard_augment|robustness": [
+  [
+   "STR",
+   "MUS",
+   39
+  ],
+  [
+   "MUS",
+   "STR",
+   24
+  ],
+  [
+   "NORM",
+   "TUM",
+   21
+  ],
+  [
+   "NORM",
+   "MUC",
+   19
+  ],
+  [
+   "MUS",
+   "DEB",
+   18
+  ]
+ ],
+ "e0_rob_pred_distribution_by_perturbation": {
+  "brightness_contrast": {
+   "MUS": 285,
+   "BACK": 113,
+   "LYM": 61
+  },
+  "jpeg": {
+   "DEB": 77,
+   "BACK": 76,
+   "NORM": 69
+  },
+  "gaussian_blur": {
+   "MUC": 147,
+   "ADI": 90,
+   "STR": 82
+  },
+  "gaussian_noise": {
+   "NORM": 377,
+   "DEB": 82,
+   "LYM": 54
+  }
+ },
+ "e3_rob_pred_distribution_by_perturbation": {
+  "brightness_contrast": {
+   "BACK": 74,
+   "TUM": 70,
+   "MUS": 68
+  },
+  "jpeg": {
+   "NORM": 72,
+   "DEB": 70,
+   "MUS": 67
+  },
+  "gaussian_blur": {
+   "STR": 74,
+   "TUM": 66,
+   "LYM": 66
+  },
+  "gaussian_noise": {
+   "TUM": 78,
+   "DEB": 71,
+   "MUS": 69
+  }
+ },
+ "n_flipped_e0_vs_e3": {
+  "brightness_contrast": {
+   "e0_clean_ok_rob_wrong": 275,
+   "e3_rob_wrong": 88
+  },
+  "jpeg": {
+   "e0_clean_ok_rob_wrong": 47,
+   "e3_rob_wrong": 67
+  },
+  "gaussian_blur": {
+   "e0_clean_ok_rob_wrong": 164,
+   "e3_rob_wrong": 63
+  },
+  "gaussian_noise": {
+   "e0_clean_ok_rob_wrong": 341,
+   "e3_rob_wrong": 95
+  }
+ }
+}

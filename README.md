@@ -5,6 +5,7 @@ baseline sem pré-processamento com normalização de cor Reinhard e aumentaçã
 Trabalho experimental, **sem finalidade clínica**.
 
 - Relatório: `report/relatorio.pdf`
+- **Pacote completo (fontes LaTeX e figuras em alta resolução):** [GitHub](https://github.com/moraesjorge1/pathoshift-crc) (código) e [release v1.0](https://github.com/moraesjorge1/pathoshift-crc/releases/tag/v1.0) (zip completo)
 - Especificação e plano: `spec.md` e `plan.md`
 - Predições entregues (configuração E3, congelada a priori): `predictions_validation.csv`, `predictions_robustness.csv`
 
@@ -99,3 +100,7 @@ medida de foco na EDA.
 
 `./make_zip.sh` gera `pathoshift-crc-entrega.zip` com código, README, requirements, PDF, os dois CSVs e as evidências
 do protocolo, sem imagens do dataset e sem cache.
+
+O arquivo enviado ao Moodle foi gerado com `./make_zip.sh --slim pathoshift-crc-moodle.zip`: tem o mesmo conteúdo, menos
+as fontes LaTeX e as figuras do relatório (`report/*.tex`, `refs.bib`, `IEEEtran.*`, `report/figures/`), que estão no
+repositório e no zip da release v1.0 e também são regeneradas por `./run_all.sh`.

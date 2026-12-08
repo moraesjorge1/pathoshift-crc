@@ -1,0 +1,4 @@
+extends: e0_baseline.yaml
+name: e1_reinhard
+preprocess:
+  reinhard: {enabled: true, tissue_L_thresh: 85, tissue_sat_thresh: 0.08, min_tissue_frac: 0.05}

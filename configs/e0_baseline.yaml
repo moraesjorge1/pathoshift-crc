@@ -1,0 +1,6 @@
+extends: common.yaml
+name: e0_baseline
+preprocess: {reinhard: {enabled: false}}
+augment: {enabled: false}
+features: {color_stats: true, hsv_hist_bins: 16, lbp: [[8,1],[16,2]], glcm: {distances: [1,3]}}
+model: {type: logreg, C_grid: [0.01, 0.1, 1, 10]}

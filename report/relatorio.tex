@@ -1,0 +1,263 @@
+%==========================================
+% PathoShift-CRC — relatório no template SIBGRAPI 2021 (IEEEtran, conference)
+% Compilar: tectonic relatorio.tex   |   ou: pdflatex, bibtex, pdflatex, pdflatex
+%==========================================
+\documentclass[10pt,conference]{IEEEtran}
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[utf8]{inputenc}
+  \usepackage[T1]{fontenc}
+\fi
+\usepackage[brazil]{babel}
+\usepackage{cite}
+\usepackage{graphicx}
+\graphicspath{{figures/}}
+\usepackage[cmex10]{amsmath}
+\usepackage{array,booktabs}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+\interdisplaylinepenalty=2500
+
+% final = true mostra autor; false mostra numeração de linhas (modo revisão do template)
+\newif\iffinal
+\finaltrue
+\iffinal\else\usepackage[switch]{lineno}\fi
+
+\begin{document}
+
+\title{PathoShift-CRC: aumentação de cor e qualidade \emph{versus} normalização Reinhard para classificação robusta de tecido colorretal}
+
+\iffinal
+\author{\IEEEauthorblockN{Jorge de Moraes}
+\IEEEauthorblockA{Processamento de Imagens --- trabalho individual}}
+\else
+\author{PathoShift-CRC}
+\linenumbers
+\fi
+
+\maketitle
+
+\begin{abstract}
+Imagens histopatológicas H\&E variam em cor, brilho, foco e compressão, e classificadores treinados em imagens limpas
+perdem desempenho sob essas mudanças. Comparamos, num pipeline clássico (features de cor e textura + regressão
+logística) para 9 classes de tecido colorretal, um baseline sem pré-processamento com normalização de cor Reinhard em
+CIELAB, aumentação de cor e qualidade no treino, e a combinação das duas. A configuração final foi declarada a
+priori e congelada antes de qualquer avaliação nas perturbações de robustez. A proposta reduz a queda de F1-macro
+entre validação e robustez de 34,9 para 5,9 pontos percentuais (F1 em robustez de 0,598 para 0,861). A ablação mostra
+que o ganho vem da aumentação; a normalização sozinha não altera a queda e piora sob compressão JPEG. O custo é uma
+perda de 2,9 p.p. na validação limpa. Trabalho experimental, sem finalidade clínica.
+\end{abstract}
+
+\IEEEpeerreviewmaketitle
+
+\section{Objetivo, pergunta e hipótese}
+Um classificador treinado em imagens ``limpas'' tende a perder desempenho quando a aquisição muda. \textbf{Pergunta:}
+\emph{aumentar cor e qualidade de imagem no treino é mais robusto que normalizar a cor (Reinhard em LAB) para
+preservar o F1-macro sob as perturbações de \texttt{robustness.csv}, em relação a um baseline sem pré-processamento?}
+\textbf{H1:} a proposta reduz a queda $\Delta F_1 = F_1^{\mathrm{val}} - F_1^{\mathrm{rob}}$ em relação ao baseline;
+\textbf{H0:} redução nula ou menor que 1\,p.p. Métrica primária: F1-macro em robustez da configuração escolhida;
+secundárias: $\Delta F_1$, F1 por classe e por tipo de perturbação e matriz de confusão.
+
+\section{Dados e partições}
+Usamos o subconjunto PathoShift-CRC do NCT-CRC-HE-100K-NONORM~\cite{kather2018data,kather2019}: 11.250 tiles TIFF
+$224{\times}224$ RGB, 9 classes (ADI, BACK, DEB, LYM, MUC, MUS, NORM, STR, TUM), balanceado: 9.000 de treino
+(1.000/classe) e 2.250 de validação (250/classe). \texttt{robustness.csv} aplica a cada imagem de validação uma
+perturbação determinística: 563 brilho/contraste, 563 JPEG ($q{=}35$), 562 desfoque gaussiano ($\sigma{=}1{,}2$) e
+562 ruído gaussiano ($\sigma{=}12$). Um script verifica contagens, balanceamento, leitura das 11.250 imagens,
+ausência de sobreposição treino/validação e que toda imagem de robustez vem da validação. \textbf{Não há ID de
+paciente}: tiles de uma mesma lâmina podem estar nas duas partições (Seção~\ref{sec:lim}).
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{eda_color.png}
+\caption{Cor média do tecido por imagem (máscara $L^*{>}85 \wedge S{<}0{,}08$); barra = IQR, ponto = mediana. A
+variação dentro da classe é grande ($\sigma_{L^*}$ = 14 em TUM, 15 em NORM; subgrupo amarelado, $b^*{>}0$, em MUS e
+DEB) e comparável às diferenças entre classes.}
+\label{fig:eda}
+\end{figure}
+
+\section{Pré-processamento e proposta}
+\textbf{Análise exploratória (Fig.~\ref{fig:eda}).} Além da cor, medimos foco (variância do Laplaciano, ideia
+reaproveitada da etapa 1) e fração de fundo. A máscara $L^*{>}85 \wedge S{<}0{,}08$ marca cerca de 100\% de BACK como
+fundo e menos de 20\% das classes de tecido; ela foi adotada como máscara de tecido.
+
+\textbf{(a) Normalização Reinhard em CIELAB}~\cite{reinhard2001}. Em cada imagem, os pixels de tecido de cada canal
+LAB são levados à média e ao desvio-alvo, $x' = (x-\mu_s)\,\sigma_t/\sigma_s + \mu_t$; o fundo é preservado. O alvo é
+a média das estatísticas de tecido das 7.859 imagens de \emph{treino} com tecido suficiente. Se a fração de tecido é
+menor que 5\% (92\% de BACK, 22\% de ADI), a imagem fica inalterada. Usamos CIELAB, não o $l\alpha\beta$ original.
+
+\textbf{(b) Aumentação de cor e qualidade} (só treino; 2 cópias por imagem; 27.000 amostras), com faixas fixadas
+antes de qualquer contato com a robustez e inspiradas em~\cite{tellez2019}: jitter HED (escala $[0{,}95;\,1{,}05]$,
+deslocamento $[-0{,}01;\,0{,}01]$ só em H e E; $p{=}0{,}8$), brilho/contraste ($[0{,}8;\,1{,}2]$; $p{=}0{,}5$),
+desfoque ($\sigma \in [0{,}5;\,1{,}5]$; $p{=}0{,}3$), ruído ($\sigma \in [2;\,10]$; $p{=}0{,}3$) e JPEG
+($q \in [40;\,90]$; $p{=}0{,}3$). O deslocamento HED previsto ($\pm0{,}03$) gerava tons verdes irreais e foi reduzido
+por inspeção visual \emph{apenas do treino}. As faixas não copiam os parâmetros de \texttt{robustness.csv}, mas são da
+mesma família de perturbação (Seção~\ref{sec:lim}).
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=.49\columnwidth]{reinhard_before_after.png}\hfill
+\includegraphics[width=.49\columnwidth]{augment_examples.png}
+\caption{Esquerda: Reinhard antes/depois (BACK e ADI com pouco tecido ficam inalterados). Direita: 11 aumentações de
+um mesmo tile TUM.}
+\label{fig:prep}
+\end{figure}
+
+\section{Baseline e protocolo}
+\textbf{Features} (133, só pixels): média, desvio e percentis 10/50/90 em RGB, HSV e LAB; histograma HSV (16 bins
+por canal); LBP uniforme com $(P,R) \in \{(8,1),(16,2)\}$; GLCM (64 níveis, distâncias 1 e 3, 4 ângulos; contraste,
+dissimilaridade, homogeneidade, energia, correlação e ASM). \textbf{Classificador:} padronização + regressão
+logística multinomial, $C \in \{0{,}01;\,0{,}1;\,1;\,10\}$. \textbf{Ablação $2{\times}2$:} E0 (nada), E1 (só
+Reinhard), E2 (só aumentação), E3 (ambos, a proposta), com as mesmas features, classificador, seed (20261206) e
+métricas.
+
+\textbf{Seleção e congelamento.} Critério declarado antes de treinar: $C$ escolhido pelo F1-macro da validação limpa
+em cada configuração; a configuração entregue é a E3, declarada a priori. O arquivo \texttt{FROZEN\_CHOICE.md}
+(06/12, 15h31, com hashes de configs e modelos) foi gravado antes de qualquer predição em robustez, e o script de
+predição se recusa a rodar em robustez sem ele. As quatro configurações foram avaliadas em robustez só depois, para a
+comparação.
+
+\textbf{Integridade.} Testes automatizados verificam o contrato dos CSVs, a ausência de sobreposição, o determinismo
+das perturbações e que copiar as imagens para nomes aleatórios e embaralhar os IDs não altera nenhuma predição (sem
+atalho por ID ou caminho). As métricas locais coincidem com as do avaliador oficial nos 8 CSVs.
+
+\textbf{Ambiente.} Intel i7-4790 (4 núcleos), 16\,GiB, sem GPU; Python 3.14, scikit-learn 1.9.1, scikit-image 0.26,
+OpenCV 5.1. Treino: 4,8\,min (E0), 6,6 (E1), 8,0 (E2) e 11,3 (E3). Inferência da E3 sem cache: 92\,s (validação) e
+98\,s (robustez); pico de RAM de cerca de 0,3\,GiB.
+
+\section{Resultados}
+\begin{table*}[!t]
+\renewcommand{\arraystretch}{1.15}
+\caption{F1-macro por configuração. Robustez avaliada após o congelamento; $\Delta F_1$ em pontos percentuais.}
+\label{tab:res}
+\centering
+\begin{tabular}{lcccrcccc}
+\toprule
+ & Acc val & F1 val & F1 rob & $\Delta F_1$ & brilho/contr. & JPEG & desfoque & ruído \\
+\midrule
+E0 baseline           & 0,948 & \textbf{0,948} & 0,598 & 34,9 & 0,433 & 0,871 & 0,619 & 0,305 \\
+E1 Reinhard           & 0,928 & 0,929 & 0,589 & 34,0 & 0,514 & 0,745 & 0,671 & 0,305 \\
+E2 aumentação         & 0,929 & 0,929 & \textbf{0,864} & 6,5 & 0,828 & \textbf{0,914} & \textbf{0,891} & 0,819 \\
+\textbf{E3 Reinhard + aum.} & 0,919 & 0,919 & 0,861 & \textbf{5,9} & \textbf{0,842} & 0,880 & 0,888 & \textbf{0,832} \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{f1_by_perturbation.png}
+\caption{F1-macro por condição. A aumentação (E2, E3) recupera quase todo o desempenho; a normalização sozinha (E1)
+não protege contra ruído e piora em JPEG.}
+\label{fig:pert}
+\end{figure*}
+
+A Tabela~\ref{tab:res} e a Fig.~\ref{fig:pert} respondem à pergunta. \textbf{H1 é sustentada}: a E3 reduz
+$\Delta F_1$ de 34,9 para 5,9\,p.p. e eleva o F1-macro em robustez de 0,598 para 0,861. A ablação mostra que
+\textbf{o ganho vem da aumentação}: Reinhard sozinho praticamente não muda $\Delta F_1$ (34,0\,p.p.). Ele ajuda um
+pouco em brilho/contraste (0,43$\to$0,51) e desfoque (0,62$\to$0,67), nada em ruído, e piora em JPEG (0,87$\to$0,75),
+possivelmente porque, ao reescalar o desvio da cor, amplifica artefatos de bloco. E2 e E3 empatam no agregado (0,864
+vs.\ 0,861): Reinhard acrescenta um pouco em brilho/contraste e ruído e perde em JPEG. Isso reproduz Tellez
+\emph{et al.}~\cite{tellez2019}: a aumentação é essencial e a normalização acrescenta pouco. \textbf{Custo:} todas as
+propostas perdem 2--3\,p.p. na validação limpa, pois removem ou embaralham informação de cor útil quando treino e
+validação vêm da mesma distribuição. Por classe (Tabela~\ref{tab:cls}), as maiores quedas do baseline em robustez
+são NORM (0,92$\to$0,39), STR (0,88$\to$0,44) e MUC (0,93$\to$0,49); com a E3, todas as classes ficam acima de 0,75.
+
+\begin{table}[!t]
+\renewcommand{\arraystretch}{1.1}
+\caption{F1 por classe: baseline (E0) e proposta (E3).}
+\label{tab:cls}
+\centering
+\begin{tabular}{lcccc}
+\toprule
+ & \multicolumn{2}{c}{validação} & \multicolumn{2}{c}{robustez} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+classe & E0 & E3 & E0 & E3 \\
+\midrule
+ADI  & 0,986 & 0,982 & 0,603 & 0,923 \\
+BACK & 0,994 & 0,988 & 0,731 & 0,941 \\
+DEB  & 0,954 & 0,932 & 0,681 & 0,881 \\
+LYM  & 0,992 & 0,982 & 0,957 & 0,974 \\
+MUC  & 0,930 & 0,884 & 0,494 & 0,823 \\
+MUS  & 0,943 & 0,886 & 0,536 & 0,770 \\
+NORM & 0,918 & 0,882 & 0,394 & 0,827 \\
+STR  & 0,883 & 0,835 & 0,436 & 0,756 \\
+TUM  & 0,929 & 0,903 & 0,552 & 0,851 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Análise de erros}
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{confusion_matrices.png}
+\caption{Matrizes de confusão (contagens; cor = fração da linha). O baseline em robustez colapsa para poucas classes:
+com ruído prevê NORM em 377 de 562 imagens; com brilho/contraste, MUS em 285 de 563.}
+\label{fig:cm}
+\end{figure*}
+
+\textbf{Colapso do baseline (Fig.~\ref{fig:cm}).} Sob ruído, 67\% das imagens viram NORM: o ruído enche o histograma
+LBP de padrões não uniformes e eleva o contraste do GLCM, aproximando qualquer tile da textura granulosa de NORM. Sob
+brilho/contraste, o tecido fica mais claro e mais rosado, deslocando $L^*$ e $a^*$ para a região de MUS
+(Fig.~\ref{fig:eda}); ADI e MUC, já claros, saturam para branco e viram BACK. O desfoque reduz a energia de textura e
+empurra tiles para MUC e ADI, de textura lisa. JPEG $q{=}35$ é a perturbação mais branda para o baseline (0,87).
+
+\textbf{Confusões que persistem na E3} são morfológicas, não de aquisição: STR$\leftrightarrow$MUS (ambos fibrosos e
+eosinofílicos; 63 casos), NORM$\to$TUM (glândulas com núcleos densos), NORM$\leftrightarrow$MUC (muco em glândulas
+normais) e MUS$\to$DEB. Já eram as principais na validação limpa do baseline (MUS$\to$STR 13, NORM$\to$TUM 10).
+
+\textbf{Pares limpo$\to$perturbado} (Fig.~\ref{fig:pairs}): em todos os exemplos o baseline acerta a imagem limpa e
+erra a perturbada; a E3 recupera a maioria. Os casos em que ambos erram são tiles de ADI quase sem tecido (viram BACK
+após clarear) e DEB pouco estruturado sob desfoque. \textbf{Erros confiantes} (Fig.~\ref{fig:err}): vários, com
+confiança acima de 0,95, parecem mistura de tecidos ou possível ruído de rótulo (ex.: tile ``TUM'' que é quase só
+fundo).
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{clean_vs_perturbed_pairs.png}
+\caption{Pares limpo/perturbado da mesma imagem em que o baseline (E0) acerta a limpa e erra a perturbada, 3 por
+perturbação. Título à direita: predição de E0 e E3 na versão perturbada.}
+\label{fig:pairs}
+\end{figure}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{errors_grid.png}
+\caption{E3 na validação: 3 acertos e até 3 erros mais confiantes por classe (classe real$\to$prevista, confiança).}
+\label{fig:err}
+\end{figure}
+
+\section{Limitações e ética}\label{sec:lim}
+\textbf{Sem split por paciente:} tiles da mesma lâmina podem estar em treino e validação; os números absolutos são
+provavelmente otimistas. \textbf{Perturbações sintéticas não são variação real:} quatro perturbações com parâmetros
+fixos não representam mudança de laboratório, scanner ou coloração; como a aumentação usa a mesma família, parte do
+ganho pode ser específica dessas condições, e um teste em outro centro (ex.: CRC-VAL-HE-7K~\cite{kather2019}) seria
+necessário para generalizar. \textbf{Semântica de \texttt{brightness=0.15}} não é definida pela disciplina; adotamos
+$y=\mathrm{clip}((x-0{,}5)\,c + 0{,}5 + b)$ em $[0,1]$, e outra leitura mudaria os números dessa perturbação.
+\textbf{Uma seed e um único split:} não há intervalos de confiança; diferenças menores que 1\,p.p. (E2 vs.\ E3) não
+devem ser interpretadas. \textbf{Sem validação clínica:} nenhum resultado é diagnóstico ou substitui um patologista.
+
+\subsection{Componentes reaproveitados da etapa 1}
+Da etapa 1 havia uma interface Tkinter (\texttt{etapa1/main.py}) com desfoque gaussiano e filtro Laplaciano.
+Reaproveitamos a ideia do Laplaciano como medida de foco na análise exploratória, reimplementada e reexecutada nos
+manifestos atuais. Não havia baseline nem figuras anteriores.
+
+\section{AI-Assisted Engineering}
+Usamos o assistente de programação Claude Code (modelo Claude Opus 5.5, Anthropic) para estruturar o repositório,
+escrever código (dados, perturbações, features, treino, figuras), redigir rascunhos da documentação e deste relatório
+e buscar referências. Nenhum modelo pré-treinado de visão, dado externo ou rótulo adicional foi usado, e todo o
+processamento roda localmente. \textbf{Verificação:} (i) testes automatizados de contrato, sobreposição, determinismo e
+vazamento por ID; (ii) conferência das métricas com o avaliador oficial nos 8 CSVs; (iii) inspeção visual das grades
+de perturbação, normalização e aumentação, que levou à correção do jitter HED; (iv) reexecução completa a partir de
+uma cópia limpa do repositório; (v) revisão manual do código e de cada número do relatório pelo autor.
+
+\section*{Reprodução}
+{\raggedright
+\texttt{pip install -r requirements.txt}; \texttt{PATHOSHIFT\_DATA\_ROOT=<pacote> ./run\_all.sh}. Seed 20261206;
+4 threads; configuração principal \texttt{configs/e3\_reinhard\_augment.yaml}. Perturbações: JPEG via Pillow;
+desfoque \texttt{cv2.GaussianBlur} (borda reflect); ruído \texttt{numpy.random.default\_rng(seed)} por canal em
+escala 0--255, com corte e arredondamento.\par}
+
+\bibliographystyle{IEEEtran}
+\bibliography{refs}
+
+\end{document}

@@ -1,0 +1,11 @@
+# Faixas fixadas em 06/12 antes de qualquer execução em robustez (FR-13). Origem: plan.md §4.5, não robustness.csv.
+extends: e0_baseline.yaml
+name: e2_augment
+augment:
+  enabled: true
+  copies: 2
+  hed_jitter: {p: 0.8, scale: [0.95, 1.05], shift: [-0.01, 0.01]}  # 06/12: ±0.03 gerava cores irreais (inspeção visual só no treino, antes de qualquer robustez); só canais H e E
+  brightness_contrast: {p: 0.5, range: [0.8, 1.2]}
+  blur: {p: 0.3, sigma: [0.5, 1.5]}
+  noise: {p: 0.3, sigma: [2, 10]}
+  jpeg: {p: 0.3, quality: [40, 90]}
